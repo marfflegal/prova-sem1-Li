@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prova Rápida - Reflexo & Estratégia</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #121218;
+      color: #f4f4f6;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: #1e1e29;
+      border: 1px solid #2e2e3e;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    h2 { margin: 0 0 10px; font-size: 1.1rem; }
+    .subtitle { margin: 0 0 20px; color: #a4a4b8; font-size: 0.92rem; }
+    .hidden { display: none; }
+
+    .name-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+    label { font-size: 0.88rem; color: #c7c7dc; }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #3c3c52;
+      background: #15151e;
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: #7c83ff; }
+
+    .player-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #181822;
+      border: 1px solid #2c2c3d;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: #c8c8dc;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-around;
+      background: #15151e;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 18px;
+      font-size: 0.95rem;
+    }
+    .hud strong { display: block; font-size: 1.25rem; color: #7c83ff; }
+
+    .modes {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #38384d;
+      background: #262634;
+      color: #e4e4ef;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .mode-btn.active {
+      border-color: #7c83ff;
+      background: #2f335c;
+      color: #fff;
+    }
+
+    #arena {
+      width: 100%;
+      height: 190px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      user-select: none;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+      background: #2b2b3b;
+      border: 2px dashed #46465e;
+      margin-bottom: 16px;
+    }
+    #arena:active { transform: scale(0.99); }
+    #arena.waiting {
+      background: #7a232e;
+      border-color: #c93b4b;
+    }
+    #arena.go {
+      background: #1b6b43;
+      border-color: #2ecc71;
+      color: #ffffff;
+    }
+    #arena.result {
+      background: #25283d;
+      border-color: #7c83ff;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+    button.primary {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: #6c72ff;
+      color: white;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.primary:hover { background: #5a60f0; }
+    button.secondary {
+      padding: 12px 14px;
+      border: 1px solid #3c3c52;
+      border-radius: 10px;
+      background: transparent;
+      color: #c8c8dc;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button.secondary:hover { background: #262634; }
+
+    #feedback {
+      margin-top: 14px;
+      min-height: 22px;
+      font-size: 0.9rem;
+      color: #c7c7dc;
+    }
+
+    .ranking-box {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid #2e2e3e;
+      text-align: left;
+    }
+    .ranking-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .ranking-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ranking-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #15151e;
+      border: 1px solid #282838;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+    .ranking-item.highlight {
+      border-color: #7c83ff;
+      background: #23263d;
+    }
+    .rank-left {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .rank-pos {
+      font-weight: 700;
+      color: #7c83ff;
+      min-width: 24px;
+    }
+    .rank-meta {
+      color: #9e9eb4;
+      font-size: 0.8rem;
+    }
+    .rank-pts {
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .empty-rank {
+      color: #8e8ea4;
+      font-size: 0.88rem;
+      margin: 6px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Prova Relâmpago</h1>
+    <p class="subtitle">Espere o sinal ficar VERDE e clique o mais rápido possível.</p>
+
+    <!-- Etapa 1: Cadastro do nome -->
+    <section id="setupScreen">
+      <form class="name-box" onsubmit="enterGame(event)">
+        <label for="playerNameInput">Nome do participante</label>
+        <input
+          id="playerNameInput"
+          type="text"
+          maxlength="24"
+          placeholder="Ex: Ana, Lucas, Líder da Semana..."
+          required
+        />
+        <button class="primary" type="submit">Entrar na Prova</button>
+      </form>
+    </section>
+
+    <!-- Etapa 2: Jogo -->
+    <section id="gameScreen" class="hidden">
+      <div class="player-bar">
+        <span>Participante: <strong id="currentPlayerLabel"></strong></span>
+      </div>
+
+      <div class="hud">
+        <div>Pontos<strong id="score">0</strong></div>
+        <div>Rodada<strong id="round">0 / 5</strong></div>
+        <div>Melhor Tempo<strong id="best">-</strong></div>
+      </div>
+
+      <div class="modes">
+        <button type="button" class="mode-btn active" data-mode="safe" onclick="setMode('safe')">
+          Seguro (+100 pts / -40 erro)
+        </button>
+        <button type="button" class="mode-btn" data-mode="risk" onclick="setMode('risk')">
+          Arriscado (+200 pts / -100 erro)
+        </button>
+      </div>
+
+      <div id="arena" onclick="handleArenaClick()">
+        Escolha o modo e clique em "Iniciar Rodada"
+      </div>
+
+      <div class="controls">
+        <button type="button" class="primary" id="startBtn" onclick="startRound()">Iniciar Rodada</button>
+        <button type="button" class="secondary" onclick="resetCurrentRun()">Reiniciar</button>
+      </div>
+
+      <div id="feedback"></div>
+    </section>
+
+    <!-- Ranking -->
+    <section class="ranking-box" id="rankingSection">
+      <div class="ranking-header">
+        <h2>Ranking da Prova</h2>
+      </div>
+      <ol class="ranking-list" id="rankingList"></ol>
+    </section>
+  </main>
+
+  <script>
+    const MAX_ROUNDS = 5;
+    const STORAGE_KEY = "bbb_prova_relampago_ranking_v1";
+
+    let playerName = "";
+    let state = "idle"; // idle | waiting | go
+    let mode = "safe";
+    let score = 0;
+    let round = 0;
+    let bestMs = null;
+    let goTimestamp = 0;
+    let timerId = null;
+    let lastSavedId = null;
+
+    const setupScreen = document.getElementById("setupScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const playerNameInput = document.getElementById("playerNameInput");
+    const currentPlayerLabel = document.getElementById("currentPlayerLabel");
+    const arena = document.getElementById("arena");
+    const scoreEl = document.getElementById("score");
+    const roundEl = document.getElementById("round");
+    const bestEl = document.getElementById("best");
+    const feedbackEl = document.getElementById("feedback");
+    const startBtn = document.getElementById("startBtn");
+    const rankingList = document.getElementById("rankingList");
+
+    function loadRanking() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRanking(entries) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      } catch {
+        // Ignora erro caso armazenamento esteja bloqueado
+      }
+    }
+
+    function sortRanking(entries) {
+      return [...entries].sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        const aTime = a.bestMs ?? Number.POSITIVE_INFINITY;
+        const bTime = b.bestMs ?? Number.POSITIVE_INFINITY;
+        return aTime - bTime;
+      });
+    }
+
+    function renderRanking() {
+      const sorted = sortRanking(loadRanking());
+      rankingList.innerHTML = "";
+
+      if (sorted.length === 0) {
+        rankingList.innerHTML = '<p class="empty-rank">Ninguém concluiu a prova ainda.</p>';
+        return;
+      }
+
+      sorted.forEach((entry, index) => {
+        const li = document.createElement("li");
+        li.className = "ranking-item" + (entry.id === lastSavedId ? " highlight" : "");
+        const bestText = entry.bestMs !== null ? `${entry.bestMs} ms` : "sem tempo";
+
+        li.innerHTML = `
+          <div class="rank-left">
+            <span class="rank-pos">#${index + 1}</span>
+            <div>
+              <div>${escapeHtml(entry.name)}</div>
+              <div class="rank-meta">Melhor: ${bestText}</div>
+            </div>
+          </div>
+          <span class="rank-pts">${entry.score} pts</span>
+        `;
+        rankingList.appendChild(li);
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function enterGame(event) {
+      event.preventDefault();
+      const cleaned = playerNameInput.value.trim();
+      playerName = cleaned || "Jogador";
+      currentPlayerLabel.textContent = playerName;
+      setupScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+      resetCurrentRun();
+    }
+
+    function setMode(newMode) {
+      if (state === "waiting" || state === "go") return;
+      mode = newMode;
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === newMode);
+      });
+      feedbackEl.textContent =
+        newMode === "risk"
+          ? "Modo Arriscado selecionado: vale o dobro, mas o erro custa mais!"
+          : "Modo Seguro selecionado: pontuação equilibrada.";
+    }
+
+    function startRound() {
+      clearTimeout(timerId);
+      if (round >= MAX_ROUNDS) {
+        resetCurrentRun();
+      }
+
+      round += 1;
+      roundEl.textContent = `${round} / ${MAX_ROUNDS}`;
+      state = "waiting";
+      startBtn.disabled = true;
+      feedbackEl.textContent = "";
+
+      arena.className = "waiting";
+      arena.textContent = "AGUARDE... NÃO CLIQUE AINDA";
+
+      const delay = 1200 + Math.random() * 2300;
+      timerId = setTimeout(() => {
+        if (state !== "waiting") return;
+        state = "go";
+        goTimestamp = performance.now();
+        arena.className = "go";
+        arena.textContent = "VERDE! CLIQUE AGORA!";
+      }, delay);
+    }
+
+    function handleArenaClick() {
+      if (state === "waiting") {
+        clearTimeout(timerId);
+        const penalty = mode === "risk" ? 100 : 40;
+        score = Math.max(0, score - penalty);
+        scoreEl.textContent = score;
+        finishRound(`Queimou a largada! -${penalty} pontos.`, "result", "CLIQUE CEDO DEMAIS");
+      } else if (state === "go") {
+        const reaction = Math.round(performance.now() - goTimestamp);
+        if (bestMs === null || reaction < bestMs) {
+          bestMs = reaction;
+          bestEl.textContent = `${bestMs} ms`;
+        }
+
+        const basePoints = reaction < 230 ? 140 : reaction < 350 ? 100 : 60;
+        const gained = mode === "risk" ? basePoints * 2 : basePoints;
+        score += gained;
+        scoreEl.textContent = score;
+
+        finishRound(
+          `Tempo: ${reaction} ms — +${gained} pontos!`,
+          "result",
+          `${reaction} ms`
+        );
+      }
+    }
+
+    function finishRound(message, arenaClass, arenaLabel) {
+      state = "idle";
+      startBtn.disabled = false;
+      arena.className = arenaClass;
+      arena.textContent = arenaLabel;
+      feedbackEl.textContent = message;
+
+      if (round >= MAX_ROUNDS) {
+        const current = loadRanking();
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        current.push({
+          id,
+          name: playerName,
+          score,
+          bestMs
+        });
+        saveRanking(current);
+        lastSavedId = id;
+        renderRanking();
+
+        startBtn.textContent = "Jogar Novamente";
+        feedbackEl.textContent += ` | Fim das ${MAX_ROUNDS} rodadas! ${playerName} fez ${score} pts e entrou no ranking.`;
+      } else {
+        startBtn.textContent = "Próxima Rodada";
+      }
+    }
+
+    function resetCurrentRun() {
+      clearTimeout(timerId);
+      state = "idle";
+      score = 0;
+      round = 0;
+      bestMs = null;
+      scoreEl.textContent = "0";
+      roundEl.textContent = `0 / ${MAX_ROUNDS}`;
+      bestEl.textContent = "-";
+      arena.className = "";
+      arena.textContent = 'Escolha o modo e clique em "Iniciar Rodada"';
+      feedbackEl.textContent = "";
+      startBtn.disabled = false;
+      startBtn.textContent = "Iniciar Rodada";
+    }
+
+    renderRanking();
+  </script>
+</body>
+</html>
